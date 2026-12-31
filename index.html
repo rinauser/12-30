@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>狐狸娶親：四州太陽雨紀行</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #12090d;
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Serif TC", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+      color: #fff6e5;
+    }
+
+    /* 區域畫風主題 */
+    body.theme-honshu { --bg1: #ff9a5a; --bg2: #c84b4b; --bg3: #3d1822; --bg4: #18090d; --accent: #ffdd88; --btn1: #b82929; --btn2: #7a1717; --ground: #261015; }
+    body.theme-hokkaido { --bg1: #8ecae6; --bg2: #219ebc; --bg3: #1b3a57; --bg4: #0b192c; --accent: #e0f7ff; --btn1: #2a6f97; --btn2: #184e77; --ground: #10253a; }
+    body.theme-shikoku { --bg1: #95d5b2; --bg2: #40916c; --bg3: #1b4332; --bg4: #081c15; --accent: #d8f3dc; --btn1: #2d6a4f; --btn2: #1b4332; --ground: #0e241b; }
+    body.theme-kyushu { --bg1: #ffb703; --bg2: #d6681e; --bg3: #4a2016; --bg4: #1c0c08; --accent: #ffe08a; --btn1: #c44d19; --btn2: #7d2d0f; --ground: #24100b; }
+
+    #gameContainer {
+      position: relative;
+      width: 100%;
+      max-width: 740px;
+      height: 100vh;
+      max-height: 820px;
+      background: linear-gradient(180deg, var(--bg1, #ff9a5a) 0%, var(--bg2, #c84b4b) 38%, var(--bg3, #3d1822) 72%, var(--bg4, #18090d) 100%);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+      border-radius: 14px;
+      border: 2px solid rgba(255, 221, 136, 0.5);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 20px 108px 20px;
+      transition: background 0.6s ease;
+    }
+
+    #weatherCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* 移動中的狐狸迎親隊伍 */
+    #paradeLayer {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 92px;
+      background: linear-gradient(180deg, transparent 0%, var(--ground, #261015) 38%);
+      border-top: 2px solid rgba(255, 221, 136, 0.35);
+      z-index: 2;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .parade-track {
+      position: absolute;
+      bottom: 14px;
+      display: flex;
+      align-items: flex-end;
+      gap: 28px;
+      white-space: nowrap;
+      font-size: 30px;
+      animation: march 18s linear infinite;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.65));
+    }
+    .parade-unit {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      animation: bob 0.8s ease-in-out infinite alternate;
+    }
+    .parade-unit:nth-child(even) { animation-delay: 0.4s; }
+    .parade-unit small {
+      font-size: 11px;
+      color: var(--accent, #ffdd88);
+      margin-top: 4px;
+      letter-spacing: 1px;
+      opacity: 0.85;
+    }
+    @keyframes march {
+      0% { transform: translateX(760px); }
+      100% { transform: translateX(-110%); }
+    }
+    @keyframes bob {
+      from { transform: translateY(0); }
+      to { transform: translateY(-6px); }
+    }
+
+    /* 頂部資訊列 */
+    .header {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .badge {
+      background: rgba(15, 8, 12, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+      color: var(--accent, #ffdd88);
+      font-weight: bold;
+    }
+
+    /* 主要卡片區 */
+    #mainCard {
+      position: relative;
+      z-index: 3;
+      background: rgba(16, 9, 14, 0.84);
+      border: 1.5px solid var(--accent, #ffdd88);
+      border-radius: 16px;
+      padding: 22px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      margin: auto 0;
+      max-height: calc(100vh - 210px);
+      overflow-y: auto;
+    }
+
+    h1 {
+      font-size: 26px;
+      color: var(--accent, #ffdd88);
+      letter-spacing: 3px;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    .subtitle {
+      font-size: 14px;
+      color: #ffe8c8;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .storyText {
+      font-size: 15.5px;
+      line-height: 1.75;
+      color: #fff6e8;
+      margin-bottom: 18px;
+    }
+    .regionGrid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .choiceBtn {
+      background: linear-gradient(90deg, var(--btn1, #b82929), var(--btn2, #7a1717));
+      color: #fff8eb;
+      border: 1px solid var(--accent, #ffdd88);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14.5px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .choiceBtn:hover { transform: translateY(-2px); filter: brightness(1.12); }
+    .choiceBtn:active { transform: scale(0.98); }
+    .choiceBtn.center { text-align: center; font-weight: bold; font-size: 16px; }
+    .choiceList {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .regionCardTitle {
+      font-size: 16px;
+      font-weight: bold;
+      color: #fff;
+      margin-bottom: 4px;
+      display: block;
+    }
+    .regionCardDesc {
+      font-size: 12.5px;
+      opacity: 0.9;
+    }
+    .feedbackBox {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      border-left: 4px solid var(--accent, #ffdd88);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+    .goldBtn {
+      background: linear-gradient(135deg, #ffdd88, #e09f3e);
+      color: #2b1012;
+      border: none;
+      font-weight: bold;
+      text-align: center;
+      margin-top: 14px;
+      width: 100%;
+    }
+    .hidden { display: none !important; }
+    @media (max-width: 520px) {
+      .regionGrid { grid-template-columns: 1fr; }
+      h1 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body class="theme-honshu">
+  <div id="gameContainer">
+    <canvas id="weatherCanvas"></canvas>
+
+    <div class="header">
+      <div class="badge" id="regionBadge">🦊 狐狸娶親：四州紀行</div>
+      <div class="badge" id="progressBadge">傳說序章</div>
+      <div class="badge" id="scoreBadge">祝福：0 / 7</div>
+    </div>
+
+    <div id="mainCard">
+      <!-- 畫面由 JS 動態渲染 -->
+    </div>
+
+    <!-- 底部持續移動的狐狸迎親隊伍 -->
+    <div id="paradeLayer">
+      <div class="parade-track" id="paradeTrack">
+        <div class="parade-unit"><span>🏮</span><small>前導燈籠</small></div>
+        <div class="parade-unit"><span>🦊</span><small>吹笛狐</small></div>
+        <div class="parade-unit"><span>🥁</span><small>太鼓狐</small></div>
+        <div class="parade-unit"><span>⛩️</span><small>鳥居旗</small></div>
+        <div class="parade-unit"><span>🦊☔</span><small>白狐新娘</small></div>
+        <div class="parade-unit"><span>🏮</span><small>喜轎</small></div>
+        <div class="parade-unit"><span>🦊</span><small>送嫁小狐</small></div>
+        <div class="parade-unit"><span>🌸</span><small>撒花狐</small></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const mainCard = document.getElementById('mainCard');
+    const regionBadge = document.getElementById('regionBadge');
+    const progressBadge = document.getElementById('progressBadge');
+    const scoreBadge = document.getElementById('scoreBadge');
+
+    // 天氣粒子畫布
+    const canvas = document.getElementById('weatherCanvas');
+    const ctx = canvas.getContext('2d');
+    let weatherType = 'rain';
+    let particles = [];
+
+    function resize() {
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    for (let i = 0; i < 65; i++) {
+      particles.push({
+        x: Math.random() * 800,
+        y: Math.random() * 850,
+        size: 2 + Math.random() * 4,
+        speed: 1.5 + Math.random() * 4
+      });
+    }
+
+    function drawWeather() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const p of particles) {
+        if (weatherType === 'snow') {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+          p.y += p.speed * 0.45;
+          p.x += Math.sin(p.y * 0.02) * 0.6;
+        } else if (weatherType === 'leaf') {
+          ctx.fillStyle = 'rgba(216, 243, 220, 0.65)';
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, p.size * 1.4, p.size * 0.6, p.y * 0.02, 0, Math.PI * 2);
+          ctx.fill();
+          p.y += p.speed * 0.6;
+          p.x -= 1.0;
+        } else {
+          ctx.strokeStyle = weatherType === 'ash' ? 'rgba(255, 224, 138, 0.42)' : 'rgba(255, 245, 210, 0.42)';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - 2, p.y + 12);
+          ctx.stroke();
+          p.y += p.speed * 1.3;
+          p.x -= 0.7;
+        }
+        if (p.y > canvas.height + 20) {
+          p.y = -20;
+          p.x = Math.random() * (canvas.width + 60);
+        }
+        if (p.x < -20) p.x = canvas.width + 20;
+      }
+      requestAnimationFrame(drawWeather);
+    }
+    drawWeather();
+
+    // 日本四大地區與專屬 7 題地理問答
+    const regionData = {
+      honshu: {
+        name: '本州（朱紅鳥居畫風）',
+        theme: 'theme-honshu',
+        weather: 'rain',
+        icon: '⛩️🦊',
+        intro: '你來到了日本最大的島嶼「本州」。夕陽灑在朱紅色的千本鳥居上，細密的太陽雨正落下，白狐迎親隊伍停在石階前考驗你的地理常識……',
+        questions: [
+          {
+            q: '【第 1 題】日本最高的山「富士山」橫跨哪兩個縣？',
+            options: ['靜岡縣與山梨縣', '長野縣與新潟縣', '東京都與神奈川縣'],
+            answer: 0,
+            fact: '富士山位於本州中部，橫跨靜岡縣與山梨縣，海拔 3,776 公尺。'
+          },
+          {
+            q: '【第 2 題】以「千本鳥居」與狐狸神使聞名的「伏見稻荷大社」位於哪一座城市？',
+            options: ['大阪市', '京都市', '名古屋市'],
+            answer: 1,
+            fact: '伏見稻荷大社位於京都市伏見區，是全日本稻荷神社的總本宮。'
+          },
+          {
+            q: '【第 3 題】日本面積最大的淡水湖「琵琶湖」位於哪一個縣？',
+            options: ['滋賀縣', '京都府', '三重縣'],
+            answer: 0,
+            fact: '琵琶湖位於滋賀縣，佔了滋賀縣總面積約六分之一。'
+          },
+          {
+            q: '【第 4 題】本州最長、流經長野縣與新潟縣注入日本海的河流是？',
+            options: ['利根川', '信濃川', '淀川'],
+            answer: 1,
+            fact: '信濃川全長約 367 公里，是日本最長的河流。'
+          },
+          {
+            q: '【第 5 題】被稱為「日本阿爾卑斯」的飛驒、木曾、赤石山脈主要分布在？',
+            options: ['本州東北地區', '本州中部地區', '本州中國地區'],
+            answer: 1,
+            fact: '這三座山脈橫貫本州中部，合稱為日本阿爾卑斯。'
+          },
+          {
+            q: '【第 6 題】連接本州（青森）與北海道（函館）的海底隧道，橫越哪一個海峽？',
+            options: ['津輕海峽', '關門海峽', '明石海峽'],
+            answer: 0,
+            fact: '青函隧道穿過津輕海峽下方，連接本州與北海道。'
+          },
+          {
+            q: '【第 7 題】白狐新娘問：東京灣的西側主要臨接東京都、神奈川縣，東側則是哪一個縣？',
+            options: ['千葉縣', '茨城縣', '埼玉縣'],
+            answer: 0,
+            fact: '千葉縣位在房總半島上，包圍了東京灣的東側（埼玉縣是不靠海的內陸縣）。'
+          }
+        ]
+      },
+      hokkaido: {
+        name: '北海道（雪國冰藍畫風）',
+        theme: 'theme-hokkaido',
+        weather: 'snow',
+        icon: '❄️🦊',
+        intro: '你踏入了銀白色的「北海道」。在雪花與陽光交織的奇景中，北狐的迎親隊伍正穿越雪原。答對 7 題北海道地理考驗，就能獲得北狐的祝福！',
+        questions: [
+          {
+            q: '【第 1 題】北海道的首府、也是人口最多的城市是？',
+            options: ['函館市', '札幌市', '旭川市'],
+            answer: 1,
+            fact: '札幌市是北海道道廳所在地，也是日本人口第五大城市。'
+          },
+          {
+            q: '【第 2 題】冬季會出現「流冰」奇景的海域「鄂霍次克海」，位於北海道的哪一側？',
+            options: ['東北部沿岸', '西南部沿岸', '最南端沿岸'],
+            answer: 0,
+            fact: '鄂霍次克海位於北海道東北部，每年冬天流冰會漂流至網走與知床一帶。'
+          },
+          {
+            q: '【第 3 題】北海道最北端、天氣好時能遠望俄羅斯庫頁島（薩哈林島）的海岬是？',
+            options: ['宗谷岬', '納沙布岬', '襟裳岬'],
+            answer: 0,
+            fact: '宗谷岬位於稚內市，是日本實際控制領土的最北端。'
+          },
+          {
+            q: '【第 4 題】以「百萬夜景」與五稜郭星形要塞聞名的北海道南部港都？',
+            options: ['小樽市', '函館市', '帶廣市'],
+            answer: 1,
+            fact: '函館市位於北海道西南部的渡島半島南端，隔津輕海峽與本州相望。'
+          },
+          {
+            q: '【第 5 題】北海道夏季最著名的紫色薰衣草花海，主要集中在？',
+            options: ['富良野與美瑛', '根室與釧路', '室蘭與登別'],
+            answer: 0,
+            fact: '富良野與美瑛位於北海道中央偏北的內陸盆地，以廣闊花田與丘陵景觀聞名。'
+          },
+          {
+            q: '【第 6 題】北海道面積最大的平原，同時也是日本重要酪農與馬鈴薯產區的是？',
+            options: ['濃尾平原', '十勝平原', '石狩平原'],
+            answer: 1,
+            fact: '十勝平原位於北海道東南部，是北海道面積最大的平原。'
+          },
+          {
+            q: '【第 7 題】北狐問：世界自然遺產「知床半島」位在北海道的哪個方位？',
+            options: ['東北端', '西北端', '西南端'],
+            answer: 0,
+            fact: '知床半島突出於北海道東北端，擁有豐富的原始森林與流冰生態。'
+          }
+        ]
+      },
+      shikoku: {
+        name: '四國（竹林翠綠畫風）',
+        theme: 'theme-shikoku',
+        weather: 'leaf',
+        icon: '🎋🦊',
+        intro: '微風吹過「四國」的翠綠竹林，細碎的竹葉與陽光一同飄落。隱藏在山谷裡的四國狐狸隊伍邀請你同行，並出了 7 道四國地理題。',
+        questions: [
+          {
+            q: '【第 1 題】四國島上一共有幾個縣？',
+            options: ['3 個縣', '4 個縣', '5 個縣'],
+            answer: 1,
+            fact: '四國正是因為古稱「四國（四個令制國）」，現在共有德島、香川、愛媛、高知 4 個縣。'
+          },
+          {
+            q: '【第 2 題】日本面積最小、但以「讚岐烏龍麵」聞名的縣是？',
+            options: ['香川縣', '德島縣', '愛媛縣'],
+            answer: 0,
+            fact: '香川縣位於四國東北部，是日本 47 個都道府縣中面積最小的。'
+          },
+          {
+            q: '【第 3 題】號稱「日本最後一條清流」、流經高知縣的著名河川是？',
+            options: ['吉野川', '四萬十川', '重信川'],
+            answer: 1,
+            fact: '四萬十川沒有建造大型水壩，以清澈水質與無欄杆的「沈下橋」著稱。'
+          },
+          {
+            q: '【第 4 題】位於德島縣與兵庫縣（淡路島）之間、以世界級漩渦聞名的海峽是？',
+            options: ['鳴門海峽', '豐後水道', '津輕海峽'],
+            answer: 0,
+            fact: '鳴門海峽因為潮汐落差大，會產生壯觀的「鳴門漩渦」。'
+          },
+          {
+            q: '【第 5 題】愛媛縣松山市擁有日本最古老的溫泉之一，請問它的名稱是？',
+            options: ['道後溫泉', '草津溫泉', '有馬溫泉'],
+            answer: 0,
+            fact: '道後溫泉本館是著名的木造三層建築，據說是宮崎駿《神隱少女》油屋的靈感來源之一。'
+          },
+          {
+            q: '【第 6 題】四國北側臨接風平浪靜的內海「瀨戶內海」，南側則是面向哪一個大洋？',
+            options: ['太平洋', '印度洋', '日本海'],
+            answer: 0,
+            fact: '高知縣所屬的四國南側海岸線直接面向太平洋。'
+          },
+          {
+            q: '【第 7 題】四國著名的「八十八所巡禮（遍路）」，總長約 1,200 公里，是環繞四國哪裡？',
+            options: ['只有香川縣內', '順時針環繞四國全島 4 個縣', '只沿著海岸線走半圈'],
+            answer: 1,
+            fact: '四國遍路會依序走過德島、高知、愛媛、香川四個縣，參拜與空海（弘法大師）相關的 88 間寺院。'
+          }
+        ]
+      },
+      kyushu: {
+        name: '九州（火山琥珀畫風）',
+        theme: 'theme-kyushu',
+        weather: 'ash',
+        icon: '🌋🦊',
+        intro: '你來到了溫泉與火山並存的「九州」。夕陽將山谷染成溫暖的琥珀色，迎親隊伍踩著輕快的節奏，準備了 7 道九州地理謎題要考驗你。',
+        questions: [
+          {
+            q: '【第 1 題】九州島最南端、擁有活火山「櫻島」的是哪一個縣？',
+            options: ['宮崎縣', '鹿兒島縣', '大分縣'],
+            answer: 1,
+            fact: '鹿兒島縣位於九州最南端，櫻島就矗立在錦江灣中。'
+          },
+          {
+            q: '【第 2 題】擁有世界最大等級破火山口之一的「阿蘇山」，位於哪一個縣？',
+            options: ['熊本縣', '長崎縣', '佐賀縣'],
+            answer: 0,
+            fact: '阿蘇山位於熊本縣東北部，是九州非常具代表性的活火山地形。'
+          },
+          {
+            q: '【第 3 題】溫泉湧出量與源泉數均高居日本第一、「別府」與「由布院」所在的縣是？',
+            options: ['大分縣', '福岡縣', '宮崎縣'],
+            answer: 0,
+            fact: '大分縣被譽為「日本第一溫泉縣」，別府與由布院都在這裡。'
+          },
+          {
+            q: '【第 4 題】九州人口最多、連接本州新幹線的重要門戶城市是？',
+            options: ['福岡市', '熊本市', '長崎市'],
+            answer: 0,
+            fact: '福岡市是九州最大的城市，也是九州的經濟與交通樞紐。'
+          },
+          {
+            q: '【第 5 題】分隔本州（山口縣）與九州（福岡縣）的狹窄海峽名稱是？',
+            options: ['關門海峽', '鳴門海峽', '宗谷海峽'],
+            answer: 0,
+            fact: '關門海峽是本州下關與九州門司之間的海峽，兩岸建有關門大橋與海底行人隧道。'
+          },
+          {
+            q: '【第 6 題】江戶時代曾是日本唯一對外貿易窗口「出島」所在地，位於哪一個縣？',
+            options: ['佐賀縣', '長崎縣', '鹿兒島縣'],
+            answer: 1,
+            fact: '長崎縣長崎市的「出島」是江戶鎖國時期與荷蘭等國貿易的重要據點。'
+          },
+          {
+            q: '【第 7 題】白狐問：位於九州最南端外海、以數千年「繩文杉」神木聞名的世界遺產島嶼是？',
+            options: ['屋久島', '淡路島', '佐渡島'],
+            answer: 0,
+            fact: '屋久島隸屬鹿兒島縣，降雨量極豐，島上擁有千年以上的屋久杉森林。'
+          }
+        ]
+      }
+    };
+
+    let currentRegionKey = 'honshu';
+    let qIndex = 0;
+    let score = 0;
+
+    function updateBadges(progressText) {
+      progressBadge.textContent = progressText;
+      scoreBadge.textContent = `祝福：${score} / 7`;
+    }
+
+    // 1. 傳說說明頁
+    function showLegend() {
+      document.body.className = 'theme-honshu';
+      weatherType = 'rain';
+      regionBadge.textContent = '🦊 狐狸娶親：四州紀行';
+      updateBadges('傳說序章');
+
+      mainCard.innerHTML = `
+        <h1>狐狸娶親：太陽雨夜談</h1>
+        <div class="subtitle">☀️🌧️ 晴天落雨，必有狐嫁</div>
+        <div class="storyText">
+          日本古老傳說中，明明頭頂還掛著燦爛太陽、天空卻突然飄起細雨的天氣，稱為<b>「太陽雨（狐の嫁入り）」</b>。<br><br>
+          相傳狐狸為了躲避人類窺視，會在這樣的時刻舉辦盛大的迎親遊行——提著紅燈籠、吹奏樂聲、護送撐著紅傘的白狐新娘前往神社。<br><br>
+          今天，你將選擇日本<b>四大島嶼（本州、北海道、四國、九州）</b>其中一處啟程，隨著迎親隊伍回答 <b>7 道日本地理謎題</b>，贏得狐狸一族的祝福！
+        </div>
+        <button class="choiceBtn goldBtn" onclick="showRegionSelect()">選擇出發地區 →</button>
+      `;
+    }
+
+    // 2. 選擇日本四大地區
+    function showRegionSelect() {
+      updateBadges('選擇地區');
+      mainCard.innerHTML = `
+        <h1>選擇你的迎親路線</h1>
+        <div class="subtitle">每個地區都有不同的畫風配色與 7 題專屬地理挑戰</div>
+        <div class="regionGrid">
+          <button class="choiceBtn" onclick="startRegion('honshu')">
+            <span class="regionCardTitle">⛩️ 本州</span>
+            <span class="regionCardDesc">朱紅鳥居畫風・太陽雨<br>富士山、琵琶湖與古都</span>
+          </button>
+          <button class="choiceBtn" onclick="startRegion('hokkaido')">
+            <span class="regionCardTitle">❄️ 北海道</span>
+            <span class="regionCardDesc">雪國冰藍畫風・飄雪<br>流冰、花海與最北岬角</span>
+          </button>
+          <button class="choiceBtn" onclick="startRegion('shikoku')">
+            <span class="regionCardTitle">🎋 四國</span>
+            <span class="regionCardDesc">竹林翠綠畫風・落葉<br>鳴門漩渦、清流與遍路</span>
+          </button>
+          <button class="choiceBtn" onclick="startRegion('kyushu')">
+            <span class="regionCardTitle">🌋 九州</span>
+            <span class="regionCardDesc">火山琥珀畫風・暖雨<br>溫泉、櫻島與神木屋久島</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function startRegion(key) {
+      currentRegionKey = key;
+      const r = regionData[key];
+      document.body.className = r.theme;
+      weatherType = r.weather;
+      qIndex = 0;
+      score = 0;
+      regionBadge.textContent = r.name;
+      updateBadges('序幕');
+
+      mainCard.innerHTML = `
+        <h1>${r.icon} ${r.name.split('（')[0]}</h1>
+        <div class="storyText">${r.intro}</div>
+        <button class="choiceBtn goldBtn" onclick="showQuestion()">跟上狐狸隊伍（開始第 1 題）</button>
+      `;
+    }
+
+    function showQuestion() {
+      const r = regionData[currentRegionKey];
+      const item = r.questions[qIndex];
+      updateBadges(`第 ${qIndex + 1} / 7 題`);
+
+      mainCard.innerHTML = `
+        <div class="storyText" style="font-size:17px; font-weight:bold;">${item.q}</div>
+        <div class="choiceList">
+          ${item.options.map((opt, idx) => `
+            <button class="choiceBtn" onclick="checkAnswer(${idx})">${opt}</button>
+          `).join('')}
+        </div>
+        <div id="feedbackArea"></div>
+      `;
+    }
+
+    function checkAnswer(selected) {
+      const r = regionData[currentRegionKey];
+      const item = r.questions[qIndex];
+      const isCorrect = selected === item.answer;
+      if (isCorrect) score++;
+      updateBadges(`第 ${qIndex + 1} / 7 題`);
+
+      const buttons = mainCard.querySelectorAll('.choiceList .choiceBtn');
+      buttons.forEach(b => b.disabled = true);
+
+      const feedback = document.getElementById('feedbackArea');
+      const nextLabel = qIndex < 6 ? '前往下一題 →' : '查看狐狸的結局 →';
+      feedback.innerHTML = `
+        <div class="feedbackBox">
+          <b>${isCorrect ? '✨ 答對了！狐狸開心點頭！' : '💦 答錯了！小狐狸歪頭提醒你：'}</b><br>
+          ${item.fact}
+        </div>
+        <button class="choiceBtn goldBtn" onclick="nextStep()">${nextLabel}</button>
+      `;
+    }
+
+    function nextStep() {
+      qIndex++;
+      if (qIndex < 7) {
+        showQuestion();
+      } else {
+        showEnding();
+      }
+    }
+
+    function showEnding() {
+      const r = regionData[currentRegionKey];
+      updateBadges('旅程結束');
+
+      let title = '';
+      let desc = '';
+      if (score === 7) {
+        title = '👑 真結局・紅傘下的地理賢者';
+        desc = `太厲害了！你答對了全部 7 題，完全掌握了${r.name.split('（')[0]}的地理奧秘。白狐新娘掀開白紗微笑著將金色的狐火燈籠交給你：「往後每當太陽雨落下，你都會受到我們的守護。」`;
+      } else if (score >= 4) {
+        title = '🌸 好結局・狐狸的謝禮';
+        desc = `你答對了 ${score} 題！迎親隊伍開心地接受了你的陪伴，並送你一把繪有${r.name.split('（')[0]}風景的摺紙紅傘作為回禮。`;
+      } else {
+        title = '🌀 趣味結局・再走一趟鳥居道';
+        desc = `你答對了 ${score} 題。小狐狸笑嘻嘻地用葉子施了個小法術，把你送回了起點：「地理再熟一點，下次就讓你參加婚宴喔！」`;
+      }
+
+      mainCard.innerHTML = `
+        <h1>${title}</h1>
+        <div class="subtitle">地區：${r.name.split('（')[0]} ｜ 祝福分數：${score} / 7</div>
+        <div class="storyText">${desc}</div>
+        <div class="choiceList">
+          <button class="choiceBtn goldBtn" onclick="showRegionSelect()">挑戰其他地區（換種畫風）</button>
+          <button class="choiceBtn center" onclick="showLegend()">回到傳說序章</button>
+        </div>
+      `;
+    }
+
+    showLegend();
+  </script>
+</body>
+</html>
